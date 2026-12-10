@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mapa 3D interactivo | CETIS 1</title>
+    <style>
+        :root {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #172b3b;
+            background: #edf2f6;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+        }
+        button,
+        input {
+            font: inherit;
+        }
+        button {
+            cursor: pointer;
+        }
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px clamp(14px, 3vw, 36px);
+            background: #102b46;
+            color: #fff;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 12px;
+            color: #f5c643;
+            font-size: 19px;
+            font-weight: 700;
+        }
+        .brand strong,
+        .brand span {
+            display: block;
+        }
+        .brand strong {
+            font-size: 16px;
+        }
+        .brand span {
+            margin-top: 3px;
+            color: #c6d5e4;
+            font-size: 12px;
+        }
+        .back-link {
+            padding: 9px 13px;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            border-radius: 8px;
+            color: #fff;
+            text-decoration: none;
+        }
+        .back-link:hover,
+        .back-link:focus-visible {
+            background: rgba(255, 255, 255, 0.12);
+        }
+        main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 18px clamp(12px, 2.5vw, 30px) 28px;
+        }
+        .intro {
+            margin-bottom: 14px;
+        }
+        .intro h1 {
+            margin: 0;
+            color: #102b46;
+            font-size: clamp(22px, 3vw, 29px);
+        }
+        .intro p {
+            margin: 6px 0 0;
+            color: #586a79;
+            font-size: 13px;
+        }
+        .map-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 310px;
+            align-items: start;
+            gap: 16px;
+        }
+        .map-card,
+        .side-card {
+            overflow: hidden;
+            border: 1px solid #dce4eb;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 6px 20px rgba(21, 43, 62, 0.06);
+        }
+        .card-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 15px;
+            border-bottom: 1px solid #e8edf2;
+        }
+        .card-heading h2 {
+            margin: 0;
+            font-size: 16px;
+        }
+        .card-heading p {
+            margin: 4px 0 0;
+            color: #687987;
+            font-size: 12px;
+        }
+        .control-button {
+            padding: 8px 10px;
+            border: 1px solid #cbd7e1;
+            border-radius: 8px;
+            background: #fff;
+            color: #173c5b;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .control-button:hover,
+        .control-button:focus-visible {
+            border-color: #1d679e;
+            background: #f1f8fd;
+        }
+        .viewer-shell {
+            position: relative;
+            overflow: hidden;
+            background: #b7d9e8;
+        }
+        #campus3d {
+            width: 100%;
+            height: clamp(380px, 58vh, 650px);
+        }
+        #campus3d canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .model-controls {
+            position: absolute;
+            z-index: 2;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            max-width: calc(100% - 20px);
+        }
+        .model-controls .control-button {
+            border-color: rgba(18, 43, 67, 0.18);
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+        #map-status {
+            position: absolute;
+            z-index: 2;
+            bottom: 10px;
+            left: 10px;
+            max-width: calc(100% - 20px);
+            padding: 7px 10px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.93);
+            color: #344a5c;
+            font-size: 11px;
+            pointer-events: none;
+        }
+        #map-fallback[hidden] {
+            display: none;
+        }
+        #map-fallback {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            overflow: auto;
+            padding: 12px;
+            background: #f1f4f6;
+        }
+        .plan-canvas {
+            position: relative;
+            width: 100%;
+            min-width: 560px;
+            max-width: 850px;
+            margin: 0 auto;
+            aspect-ratio: 850 / 665;
+            overflow: hidden;
+            border: 1px solid #d7dce0;
+            border-radius: 8px;
+            background: #fff;
+        }
+        .plan-canvas > img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .map-marker {
+            position: absolute;
+            z-index: 1;
+            display: grid;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            place-items: center;
+            transform: translate(-50%, -50%);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            background: #125c91;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .map-marker:hover,
+        .map-marker:focus-visible,
+        .map-marker.is-active {
+            background: #c6423a;
+        }
+        .map-marker[hidden] {
+            display: none;
+        }
+        .selected-place {
+            min-height: 78px;
+            padding: 12px 15px 14px;
+        }
+        .selected-place h3 {
+            margin: 0;
+            color: #143b5a;
+            font-size: 15px;
+        }
+        .selected-place p {
+            margin: 5px 0 0;
+            color: #596c7a;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .side-column {
+            display: grid;
+            gap: 14px;
+        }
+        .search-box {
+            display: block;
+            padding: 13px 13px 9px;
+        }
+        .search-box label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #cbd7e1;
+            border-radius: 8px;
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: #1d679e;
+            box-shadow: 0 0 0 3px rgba(29, 103, 158, 0.13);
+        }
+        .location-list {
+            display: grid;
+            max-height: 235px;
+            gap: 4px;
+            overflow-y: auto;
+            padding: 0 9px 11px;
+        }
+        .location-option {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            padding: 7px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #263d50;
+            text-align: left;
+        }
+        .location-option:hover,
+        .location-option:focus-visible,
+        .location-option.is-active {
+            background: #edf5fb;
+        }
+        .location-number {
+            display: grid;
+            width: 24px;
+            height: 24px;
+            flex: 0 0 24px;
+            place-items: center;
+            border-radius: 50%;
+            background: #125c91;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .location-name {
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+        .empty-results {
+            margin: 8px 5px;
+            color: #687987;
+            font-size: 13px;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 10px;
+        }
+        .photo-card {
+            min-width: 0;
+            padding: 0;
+            overflow: hidden;
+            border: 1px solid #e0e6eb;
+            border-radius: 8px;
+            background: #fff;
+            color: #243d50;
+            text-align: left;
+        }
+        .photo-card:hover,
+        .photo-card:focus-visible {
+            border-color: #1d679e;
+            box-shadow: 0 0 0 2px rgba(29, 103, 158, 0.12);
+        }
+        .photo-card img {
+            display: block;
+            width: 100%;
+            height: 68px;
+            object-fit: cover;
+        }
+        .photo-card span {
+            display: block;
+            padding: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+        .gallery-note {
+            margin: 0;
+            padding: 0 10px 10px;
+            color: #687987;
+            font-size: 10px;
+            line-height: 1.4;
+        }
+        .scene-badge {
+            display: grid;
+            width: 26px;
+            height: 26px;
+            place-items: center;
+            border: 2px solid white;
+            border-radius: 50%;
+            background: #125c91;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            color: white;
+            font: bold 12px Arial, sans-serif;
+            pointer-events: none;
+        }
+        .scene-name {
+            padding: 4px 7px;
+            border: 1px solid rgba(16, 43, 70, 0.16);
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.94);
+            color: #173c5b;
+            font: bold 11px Arial, sans-serif;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        #photo-dialog {
+            width: min(900px, calc(100vw - 28px));
+            max-width: none;
+            max-height: calc(100vh - 28px);
+            padding: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 18px 55px rgba(0, 0, 0, 0.42);
+        }
+        #photo-dialog::backdrop {
+            background: rgba(9, 22, 34, 0.78);
+        }
+        .dialog-content {
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            max-height: calc(100vh - 28px);
+        }
+        .dialog-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 15px;
+        }
+        .dialog-heading h2 {
+            margin: 0;
+            color: #143b5a;
+            font-size: 16px;
+        }
+        #dialog-image {
+            display: block;
+            width: 100%;
+            max-height: 82vh;
+            object-fit: contain;
+            background: #111;
+        }
+        #dialog-caption {
+            margin: 0;
+            padding: 10px 15px 13px;
+            color: #586a79;
+            font-size: 13px;
+        }
+        @media (max-width: 900px) {
+            .map-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .side-column {
+                grid-template-columns: minmax(250px, 0.8fr) minmax(280px, 1.2fr);
+                align-items: start;
+            }
+        }
+        @media (max-width: 620px) {
+            .page-header {
+                padding: 12px 13px;
+            }
+            .brand-mark {
+                width: 36px;
+                height: 36px;
+            }
+            .brand span {
+                font-size: 11px;
+            }
+            .back-link {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+            main {
+                padding-top: 15px;
+            }
+            .side-column {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            #campus3d {
+                height: 430px;
+            }
+            .card-heading {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="page-header">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">C1</div>
+            <div>
+                <strong>CETIS 1</strong>
+                <span>Modelo 3D del plantel</span>
+            </div>
+        </div>
+        <a class="back-link" href="/">Volver al inicio</a>
+    </header>
+    <main>
+        <div class="intro">
+            <h1>Campus CETIS 1 en 3D</h1>
+            <p>Maqueta interactiva trazada sobre el plano que compartiste. Arrastra para girar y usa la rueda para acercar o alejar.</p>
+        </div>
+        <div class="map-layout">
+            <section class="map-card" aria-labelledby="model-heading">
+                <div class="card-heading">
+                    <div>
+                        <h2 id="model-heading">Vista del plantel</h2>
+                        <p>Selecciona un punto o una zona de la maqueta para ver su referencia.</p>
+                    </div>
+                    <button class="control-button" id="open-plan" type="button">Ver plano 2D</button>
+                </div>
+                <div class="viewer-shell">
+                    <div id="campus3d" role="img" aria-label="Modelo tridimensional interactivo del campus CETIS 1"></div>
+                    <div class="model-controls">
+                        <button class="control-button" id="reset-camera" type="button">Restablecer vista</button>
+                        <button class="control-button" id="toggle-labels" type="button">Mostrar nombres</button>
+                        <button class="control-button" id="toggle-plan" type="button">Ocultar plano</button>
+                    </div>
+                    <div id="map-status" role="status">Cargando maqueta 3D...</div>
+                    <div id="map-fallback" hidden>
+                        <div class="plan-canvas" id="plan-canvas">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Plano del CETIS 1 con edificios, aulas, laboratorios, canchas y accesos">
+                        </div>
+                    </div>
+                </div>
+                <div class="selected-place" aria-live="polite">
+                    <h3 id="selected-title">Selecciona una zona</h3>
+                    <p id="selected-description">La maqueta es una representación aproximada construida con las ubicaciones y nombres del plano compartido.</p>
+                </div>
+            </section>
+            <aside class="side-column">
+                <section class="side-card" aria-label="Buscar y seleccionar un espacio">
+                    <div class="search-box">
+                        <label for="location-search">Buscar un lugar</label>
+                        <input id="location-search" type="search" placeholder="Ej. biblioteca, cancha..."
+                               autocomplete="off">
+                    </div>
+                    <div class="location-list" id="location-list"></div>
+                </section>
+                <section class="side-card" aria-labelledby="gallery-heading">
+                    <div class="card-heading">
+                        <div>
+                            <h2 id="gallery-heading">Fotos del campus</h2>
+                            <p>Imágenes compartidas del plantel</p>
+                        </div>
+                    </div>
+                    <div class="gallery-grid">
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Edificio de aulas">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista exterior de un edificio de aulas" loading="lazy">
+                            <span>Edificio de aulas</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Vista de las instalaciones">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista elevada de edificios del plantel" loading="lazy">
+                            <span>Vista de las instalaciones</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Patio y edificios">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista elevada del patio y edificios" loading="lazy">
+                            <span>Patio y edificios</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Área techada">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Área techada del plantel" loading="lazy">
+                            <span>Área techada</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Cancha deportiva">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Cancha deportiva techada" loading="lazy">
+                            <span>Cancha deportiva</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Patio central">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Patio central del plantel" loading="lazy">
+                            <span>Patio central</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Fachada del CETIS 1">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Fachada del CETIS 1" loading="lazy">
+                            <span>Fachada del CETIS 1</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Vista aérea del plantel">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista aérea de las instalaciones" loading="lazy">
+                            <span>Vista aérea</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Edificio lateral">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista exterior lateral de un edificio del plantel" loading="lazy">
+                            <span>Edificio lateral</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Vista aérea de techos">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista aérea de los techos del plantel" loading="lazy">
+                            <span>Vista aérea de techos</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Patio desde el aire">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista aérea de la plaza central" loading="lazy">
+                            <span>Patio desde el aire</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Estacionamiento y acceso">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Zona de estacionamiento y acceso al plantel" loading="lazy">
+                            <span>Estacionamiento y acceso</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Cancha y áreas abiertas">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Cancha y espacios exteriores del plantel" loading="lazy">
+                            <span>Cancha y áreas abiertas</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Zona deportiva">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista elevada de la zona deportiva" loading="lazy">
+                            <span>Zona deportiva</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Vista elevada del plantel">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista elevada general del plantel" loading="lazy">
+                            <span>Vista elevada general</span>
+                        </button>
+                        <button class="photo-card" type="button"
+                                data-src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                data-title="Edificio de aulas desde arriba">
+                            <img src="{{ url_for('static', filename='images/mapa-cetis1.svg') }}"
+                                 alt="Vista aérea de un edificio de aulas" loading="lazy">
+                            <span>Edificio de aulas desde arriba</span>
+                        </button>
+                    </div>
+                    <p class="gallery-note">Se añadieron más vistas y se pixelaron las personas visibles para proteger su privacidad.</p>
+                </section>
+            </aside>
+        </div>
+    </main>
+    <dialog id="photo-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-content">
+            <div class="dialog-heading">
+                <h2 id="dialog-title"></h2>
+                <button class="control-button" id="close-dialog" type="button">Cerrar</button>
+            </div>
+            <img id="dialog-image" alt="">
+            <p id="dialog-caption"></p>
+        </div>
+    </dialog>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+    <script type="module">
+        const mapUrl = "{{ url_for('static', filename='images/mapa-cetis1.svg') }}";
+        const locations = [
+            {
+                number: 1,
+                name: "Acceso y edificio administrativo (A)",
+                description: "El plano identifica el edificio administrativo y marca este acceso como solo entrada.",
+                x: 355, y: 445, width: 140, depth: 34, height: 6, color: 0xe9e5db
+            },
+            {
+                number: 2,
+                name: "Aulas nuevas (B)",
+                description: "Bloque de aulas nuevas numeradas del 1 al 4, según el plano.",
+                x: 170, y: 470, width: 110, depth: 48, height: 5, color: 0xe4dfd2
+            },
+            {
+                number: 3,
+                name: "Bodega y taller de dibujo (C)",
+                description: "El bloque C incluye bodega, taller de dibujo y archivo muerto.",
+                x: 180, y: 375, width: 82, depth: 112, height: 6, color: 0xe8e3d8
+            },
+            {
+                number: 4,
+                name: "Biblioteca y sala de maestros (D)",
+                description: "El bloque D está rotulado como biblioteca y sala de maestros.",
+                x: 46, y: 225, width: 52, depth: 165, height: 6, color: 0xe6e1d7
+            },
+            {
+                number: 5,
+                name: "Aulas (E–G)",
+                description: "Esta zona agrupa aulas identificadas con los bloques E, F y G.",
+                x: 175, y: 205, width: 165, depth: 170, height: 6, color: 0xe9e5db
+            },
+            {
+                number: 6,
+                name: "Mecatrónica y auditorio (H)",
+                description: "En el bloque H se señalan Mecatrónica, laboratorios, escaleras y auditorio.",
+                x: 363, y: 182, width: 128, depth: 120, height: 7, color: 0xe7e2d7
+            },
+            {
+                number: 7,
+                name: "Laboratorios (I)",
+                description: "El plano muestra en esta zona laboratorios de Física y Electrónica.",
+                x: 382, y: 350, width: 80, depth: 70, height: 5, color: 0xe4e0d8
+            },
+            {
+                number: 8,
+                name: "Cafetería y almacén",
+                description: "La cafetería y el almacén aparecen juntos en la zona central del plantel.",
+                x: 382, y: 275, width: 105, depth: 48, height: 4, color: 0xe9e2d2
+            },
+            {
+                number: 9,
+                name: "Aulas y laboratorios (K–M)",
+                description: "Esta zona reúne aulas, laboratorios y servicios señalados en los bloques K, L y M.",
+                x: 570, y: 305, width: 150, depth: 105, height: 6, color: 0xe8e3d8
+            },
+            {
+                number: 10,
+                name: "Electricidad y Automotriz (N)",
+                description: "El bloque N está rotulado para Electricidad y Automotriz.",
+                x: 790, y: 310, width: 82, depth: 125, height: 7, color: 0xe6e1d7
+            },
+            {
+                number: 11,
+                name: "Mecánica Industrial (Q)",
+                description: "El plano identifica el área de Mecánica Industrial en el bloque Q.",
+                x: 602, y: 432, width: 105, depth: 80, height: 6, color: 0xe9e4d8
+            },
+            {
+                number: 12,
+                name: "Canchas deportivas",
+                description: "El plantel cuenta con tres canchas identificadas en el plano.",
+                x: 620, y: 65, width: 0, depth: 0, height: 0, color: 0x4a8f55, kind: "courts"
+            },
+            {
+                number: 13,
+                name: "Voleibol y básquetbol",
+                description: "Las áreas de voleibol y básquetbol están señaladas junto a las canchas.",
+                x: 690, y: 164, width: 130, depth: 78, height: 0.45, color: 0x5d9c67, kind: "courts"
+            }
+        ];
+        const planCanvas = document.getElementById("plan-canvas");
+        const locationList = document.getElementById("location-list");
+        const locationSearch = document.getElementById("location-search");
+        const selectedTitle = document.getElementById("selected-title");
+        const selectedDescription = document.getElementById("selected-description");
+        const mapStatus = document.getElementById("map-status");
+        const mapFallback = document.getElementById("map-fallback");
+        const mapElement = document.getElementById("campus3d");
+        const mapWidth = 100;
+        const mapDepth = mapWidth * 665 / 850;
+        const locationGroups = new Map();
+        const fallbackMarkers = new Map();
+        let activeLocation = null;
+        let focusLocation = null;
+        let showNames = false;
+        let showPlan = true;
+        function mapPoint(pixelX, pixelY) {
+            return {
+                x: (pixelX / 850 - 0.5) * mapWidth,
+                z: (pixelY / 665 - 0.5) * mapDepth
+            };
+        }
+        function selectLocation(location, focus = true) {
+            activeLocation = location.number;
+            selectedTitle.textContent = location.name;
+            selectedDescription.textContent = location.description;
+            document.querySelectorAll(".map-marker, .location-option").forEach((element) => {
+                const isActive = Number(element.dataset.location) === location.number;
+                element.classList.toggle("is-active", isActive);
+                if (element.classList.contains("map-marker")) {
+                    element.setAttribute("aria-pressed", String(isActive));
+                }
+            });
+            locationGroups.forEach((group, number) => {
+                const isSelected = number === location.number;
+                group.userData.selected = isSelected;
+                group.userData.clickTargets.forEach((target) => {
+                    if (target.material && target.material.emissive) {
+                        target.material.emissive.setHex(isSelected ? 0x49320a : 0x000000);
+                        target.material.emissiveIntensity = isSelected ? 0.45 : 0;
+                    }
+                });
+            });
+            if (focus && focusLocation) {
+                focusLocation(location);
+            }
+        }
+        function renderLocations(filter = "") {
+            const query = filter.trim().toLocaleLowerCase("es");
+            const visibleLocations = locations.filter((location) =>
+                location.name.toLocaleLowerCase("es").includes(query)
+            );
+            locationGroups.forEach((group, number) => {
+                const isVisible = visibleLocations.some((location) => location.number === number);
+                group.visible = isVisible;
+                group.userData.clickTargets.forEach((target) => {
+                    target.visible = isVisible;
+                });
+            });
+            fallbackMarkers.forEach((marker, number) => {
+                marker.hidden = !visibleLocations.some((location) => location.number === number);
+            });
+            locationList.replaceChildren();
+            if (visibleLocations.length === 0) {
+                const emptyMessage = document.createElement("p");
+                emptyMessage.className = "empty-results";
+                emptyMessage.textContent = "No se encontraron lugares con ese nombre.";
+                locationList.append(emptyMessage);
+                return;
+            }
+            visibleLocations.forEach((location) => {
+                const option = document.createElement("button");
+                option.className = "location-option";
+                option.type = "button";
+                option.dataset.location = String(location.number);
+                const number = document.createElement("span");
+                number.className = "location-number";
+                number.textContent = String(location.number);
+                const name = document.createElement("span");
+                name.className = "location-name";
+                name.textContent = location.name;
+                option.append(number, name);
+                option.addEventListener("click", () => selectLocation(location));
+                locationList.append(option);
+            });
+            if (activeLocation !== null) {
+                const active = locations.find((location) => location.number === activeLocation);
+                if (active && visibleLocations.includes(active)) {
+                    selectLocation(active, false);
+                }
+            }
+        }
+        locations.forEach((location) => {
+            const marker = document.createElement("button");
+            marker.className = "map-marker";
+            marker.type = "button";
+            marker.dataset.location = String(location.number);
+            marker.style.left = `${location.x / 850 * 100}%`;
+            marker.style.top = `${location.y / 665 * 100}%`;
+            marker.textContent = String(location.number);
+            marker.setAttribute("aria-label", location.name);
+            marker.setAttribute("aria-pressed", "false");
+            marker.title = location.name;
+            marker.addEventListener("click", () => selectLocation(location));
+            planCanvas.append(marker);
+            fallbackMarkers.set(location.number, marker);
+        });
+        locationSearch.addEventListener("input", () => renderLocations(locationSearch.value));
+        renderLocations();
+        const photoDialog = document.getElementById("photo-dialog");
+        const dialogImage = document.getElementById("dialog-image");
+        const dialogTitle = document.getElementById("dialog-title");
+        const dialogCaption = document.getElementById("dialog-caption");
+        document.querySelectorAll(".photo-card").forEach((card) => {
+            card.addEventListener("click", () => {
+                const image = card.querySelector("img");
+                dialogTitle.textContent = card.dataset.title;
+                dialogCaption.textContent = image.alt;
+                dialogImage.src = card.dataset.src;
+                dialogImage.alt = image.alt;
+                photoDialog.showModal();
+            });
+        });
+        document.getElementById("close-dialog").addEventListener("click", () => {
+            photoDialog.close();
+        });
+        document.getElementById("open-plan").addEventListener("click", () => {
+            dialogTitle.textContent = "Plano general del CETIS 1";
+            dialogCaption.textContent = "Distribución del plantel según el plano compartido.";
+            dialogImage.src = mapUrl;
+            dialogImage.alt = "Plano general del CETIS 1";
+            photoDialog.showModal();
+        });
+        function showFallback(message) {
+            mapFallback.hidden = false;
+            document.querySelector(".model-controls").hidden = true;
+            mapStatus.textContent = message;
+        }
+        async function startCampusModel() {
+            const threeUrl = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+            const controlsUrl = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+            const labelsUrl = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/renderers/CSS2DRenderer.js";
+            const [THREE, controlsModule, labelsModule] = await Promise.all([
+                import(threeUrl),
+                import(controlsUrl),
+                import(labelsUrl)
+            ]);
+            const { OrbitControls } = controlsModule;
+            const { CSS2DRenderer, CSS2DObject } = labelsModule;
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xb9dcec);
+            const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
+            const initialTarget = new THREE.Vector3(0, 0, 0);
+            camera.position.set(44, 58, 60);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            mapElement.append(renderer.domElement);
+            const labelRenderer = new CSS2DRenderer();
+            labelRenderer.domElement.className = "map-label-layer";
+            labelRenderer.domElement.style.position = "absolute";
+            labelRenderer.domElement.style.inset = "0";
+            labelRenderer.domElement.style.pointerEvents = "none";
+            mapElement.append(labelRenderer.domElement);
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.target.copy(initialTarget);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.07;
+            controls.minDistance = 24;
+            controls.maxDistance = 145;
+            controls.maxPolarAngle = Math.PI * 0.48;
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x66815a, 2.2));
+            const sunlight = new THREE.DirectionalLight(0xffffff, 2.4);
+            sunlight.position.set(-30, 55, 24);
+            sunlight.castShadow = true;
+            sunlight.shadow.mapSize.set(2048, 2048);
+            sunlight.shadow.camera.left = -65;
+            sunlight.shadow.camera.right = 65;
+            sunlight.shadow.camera.top = 55;
+            sunlight.shadow.camera.bottom = -55;
+            sunlight.shadow.camera.far = 140;
+            scene.add(sunlight);
+            const base = new THREE.Mesh(
+                new THREE.BoxGeometry(mapWidth + 3, 0.8, mapDepth + 3),
+                new THREE.MeshStandardMaterial({ color: 0x567c48, roughness: 0.92 })
+            );
+            base.position.y = -0.52;
+            base.receiveShadow = true;
+            scene.add(base);
+            const mapPlane = new THREE.Mesh(
+                new THREE.PlaneGeometry(mapWidth, mapDepth),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+            );
+            mapPlane.rotation.x = -Math.PI / 2;
+            mapPlane.position.y = -0.09;
+            scene.add(mapPlane);
+            new THREE.TextureLoader().load(
+                mapUrl,
+                (texture) => {
+                    texture.colorSpace = THREE.SRGBColorSpace;
+                    mapPlane.material.map = texture;
+                    mapPlane.material.needsUpdate = true;
+                },
+                undefined,
+                () => {
+                    mapStatus.textContent = "Maqueta 3D activa. No se pudo cargar la textura del plano.";
+                }
+            );
+            const pickTargets = [];
+            const sceneLabels = [];
+            function addClickable(group, mesh, location) {
+                mesh.userData.locationNumber = location.number;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+                group.userData.clickTargets.push(mesh);
+                pickTargets.push(mesh);
+                return mesh;
+            }
+            function addBox(group, location, width, height, depth, x, y, z, color, clickable = true) {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(width, height, depth),
+                    new THREE.MeshStandardMaterial({ color, roughness: 0.78 })
+                );
+                mesh.position.set(x, y, z);
+                if (clickable) {
+                    return addClickable(group, mesh, location);
+                }
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+                return mesh;
+            }
+            function addGableRoof(group, location, width, depth, height, color) {
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+                    -width / 2, 0, -depth / 2,
+                    0, height, -depth / 2,
+                    width / 2, 0, -depth / 2,
+                    -width / 2, 0, depth / 2,
+                    0, height, depth / 2,
+                    width / 2, 0, depth / 2
+                ], 3));
+                geometry.setIndex([
+                    0, 1, 4, 0, 4, 3,
+                    1, 2, 5, 1, 5, 4,
+                    0, 3, 4, 0, 4, 1,
+                    1, 4, 5, 1, 5, 2,
+                    0, 1, 2, 3, 5, 4
+                ]);
+                geometry.computeVertexNormals();
+                const roof = new THREE.Mesh(
+                    geometry,
+                    new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.82 })
+                );
+                roof.position.y = height;
+                addClickable(group, roof, location);
+            }
+            function addNameLabel(location, position, numberElement) {
+                const badge = new CSS2DObject(numberElement);
+                badge.position.copy(position);
+                scene.add(badge);
+                const labelElement = document.createElement("div");
+                labelElement.className = "scene-name";
+                labelElement.textContent = location.name;
+                const label = new CSS2DObject(labelElement);
+                label.position.set(position.x, position.y + 1.8, position.z);
+                label.visible = showNames;
+                scene.add(label);
+                sceneLabels.push(label);
+            }
+            function makeBuilding(location) {
+                const group = new THREE.Group();
+                group.userData.locationNumber = location.number;
+                group.userData.clickTargets = [];
+                const center = mapPoint(location.x, location.y);
+                const width = location.width / 850 * mapWidth;
+                const depth = location.depth / 665 * mapDepth;
+                const height = location.height;
+                group.position.set(center.x, 0, center.z);
+                const body = addBox(
+                    group, location, width, height, depth,
+                    0, height / 2 + 0.04, 0, location.color
+                );
+                body.material = new THREE.MeshStandardMaterial({
+                    color: location.color,
+                    roughness: 0.86,
+                    emissive: 0x000000
+                });
+                addBox(
+                    group, location, width + 0.45, 0.28, depth + 0.45,
+                    0, height + 0.18, 0, 0x7d2937
+                );
+                addGableRoof(group, location, width + 0.5, depth + 0.5, 2.3, 0x8c3540);
+                const windowMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x56808c,
+                    roughness: 0.35,
+                    metalness: 0.08
+                });
+                const frontZ = depth / 2 + 0.075;
+                const columns = Math.max(2, Math.floor(width / 2.8));
+                const floorHeights = height > 5.5 ? [2, 4.7] : [2];
+                for (let column = 0; column < columns; column += 1) {
+                    const windowX = -width / 2 + (column + 0.5) * width / columns;
+                    for (const floorY of floorHeights) {
+                        if (floorY < height - 0.5) {
+                            const window = new THREE.Mesh(
+                                new THREE.BoxGeometry(Math.min(1.05, width / columns * 0.62), 0.85, 0.14),
+                                windowMaterial
+                            );
+                            window.position.set(windowX, floorY, frontZ);
+                            group.add(window);
+                        }
+                    }
+                }
+                const door = new THREE.Mesh(
+                    new THREE.BoxGeometry(Math.min(1.35, width / 5), 2.35, 0.18),
+                    new THREE.MeshStandardMaterial({ color: 0x69323a })
+                );
+                door.position.set(0, 1.22, frontZ + 0.04);
+                group.add(door);
+                scene.add(group);
+                locationGroups.set(location.number, group);
+                const badgeElement = document.createElement("div");
+                badgeElement.className = "scene-badge";
+                badgeElement.textContent = String(location.number);
+                addNameLabel(location, new THREE.Vector3(center.x, height + 1.1, center.z), badgeElement);
+            }
+            function addCourtMesh(group, location, pixelX, pixelY, pixelWidth, pixelDepth, color) {
+                const center = mapPoint(pixelX, pixelY);
+                const width = pixelWidth / 850 * mapWidth;
+                const depth = pixelDepth / 665 * mapDepth;
+                const surface = new THREE.Mesh(
+                    new THREE.BoxGeometry(width, 0.3, depth),
+                    new THREE.MeshStandardMaterial({ color, roughness: 0.85 })
+                );
+                surface.position.set(center.x, 0.11, center.z);
+                surface.userData.locationNumber = location.number;
+                surface.receiveShadow = true;
+                surface.castShadow = true;
+                group.add(surface);
+                group.userData.clickTargets.push(surface);
+                pickTargets.push(surface);
+                for (const [lineX, lineZ, lineWidth, lineDepth] of [
+                    [0, 0, width - 0.5, 0.1],
+                    [0, 0, 0.1, depth - 0.5],
+                    [-width / 4, 0, 0.08, depth - 0.6],
+                    [width / 4, 0, 0.08, depth - 0.6]
+                ]) {
+                    const marking = new THREE.Mesh(
+                        new THREE.BoxGeometry(lineWidth, 0.035, lineDepth),
+                        new THREE.MeshBasicMaterial({ color: 0xf6f1dc })
+                    );
+                    marking.position.set(center.x + lineX, 0.28, center.z + lineZ);
+                    group.add(marking);
+                }
+            }
+            function makeCourts(location) {
+                const group = new THREE.Group();
+                group.userData.locationNumber = location.number;
+                group.userData.clickTargets = [];
+                if (location.number === 12) {
+                    [455, 590, 740].forEach((x, index) => {
+                        addCourtMesh(group, location, x, 66, 122, 76,
+                            index === 1 ? 0x4f9859 : 0x5a9a60);
+                    });
+                } else {
+                    addCourtMesh(group, location, 660, 165, 88, 66, 0x5d9c67);
+                    addCourtMesh(group, location, 750, 165, 72, 66, 0x547f9c);
+                }
+                scene.add(group);
+                locationGroups.set(location.number, group);
+                const center = mapPoint(location.x, location.y);
+                const badgeElement = document.createElement("div");
+                badgeElement.className = "scene-badge";
+                badgeElement.textContent = String(location.number);
+                addNameLabel(location, new THREE.Vector3(center.x, 2, center.z), badgeElement);
+            }
+            function addTree(pixelX, pixelY, size = 1) {
+                const point = mapPoint(pixelX, pixelY);
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.18 * size, 0.26 * size, 2.3 * size, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x70472e })
+                );
+                trunk.position.set(point.x, 1.05 * size, point.z);
+                trunk.castShadow = true;
+                scene.add(trunk);
+                for (const [height, radius, color] of [
+                    [2.4, 1.25, 0x287a3d],
+                    [3.15, 0.98, 0x328c48],
+                    [3.8, 0.7, 0x3c9851]
+                ]) {
+                    const leaves = new THREE.Mesh(
+                        new THREE.SphereGeometry(radius * size, 12, 9),
+                        new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+                    );
+                    leaves.position.set(point.x, height * size, point.z);
+                    leaves.castShadow = true;
+                    scene.add(leaves);
+                }
+            }
+            locations.forEach((location) => {
+                if (location.kind === "courts") {
+                    makeCourts(location);
+                } else {
+                    makeBuilding(location);
+                }
+            });
+            [[80, 110], [275, 160], [275, 360], [500, 210], [730, 210], [730, 420],
+                [245, 545], [525, 515], [790, 520], [85, 525]].forEach(([x, y], index) => {
+                addTree(x, y, index % 3 === 0 ? 0.82 : 1);
+            });
+            const raycaster = new THREE.Raycaster();
+            const pointer = new THREE.Vector2();
+            let pointerStart = null;
+            function focusOnLocation(location) {
+                const point = mapPoint(location.x, location.y);
+                const target = new THREE.Vector3(point.x, 1.5, point.z);
+                controls.target.copy(target);
+                camera.position.set(point.x + 23, 25, point.z + 27);
+                controls.update();
+            }
+            focusLocation = focusOnLocation;
+            renderLocations(locationSearch.value);
+            if (activeLocation !== null) {
+                const selected = locations.find((location) => location.number === activeLocation);
+                if (selected) {
+                    selectLocation(selected);
+                }
+            }
+            function pickLocation(event) {
+                if (pointerStart) {
+                    const movement = Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y);
+                    pointerStart = null;
+                    if (movement > 5) {
+                        return;
+                    }
+                }
+                const rect = renderer.domElement.getBoundingClientRect();
+                pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+                pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera(pointer, camera);
+                const hit = raycaster.intersectObjects(pickTargets, false)[0];
+                if (hit && hit.object.userData.locationNumber) {
+                    const location = locations.find((item) => item.number === hit.object.userData.locationNumber);
+                    if (location) {
+                        selectLocation(location);
+                    }
+                }
+            }
+            renderer.domElement.addEventListener("pointerdown", (event) => {
+                pointerStart = { x: event.clientX, y: event.clientY };
+            });
+            renderer.domElement.addEventListener("pointerup", pickLocation);
+            function resize() {
+                const width = mapElement.clientWidth;
+                const height = mapElement.clientHeight;
+                if (width === 0 || height === 0) {
+                    return;
+                }
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+                labelRenderer.setSize(width, height);
+            }
+            window.addEventListener("resize", resize);
+            resize();
+            document.getElementById("toggle-labels").addEventListener("click", (event) => {
+                showNames = !showNames;
+                sceneLabels.forEach((label) => {
+                    label.visible = showNames;
+                });
+                event.currentTarget.textContent = showNames ? "Ocultar nombres" : "Mostrar nombres";
+            });
+            document.getElementById("toggle-plan").addEventListener("click", (event) => {
+                showPlan = !showPlan;
+                mapPlane.visible = showPlan;
+                event.currentTarget.textContent = showPlan ? "Ocultar plano" : "Mostrar plano";
+            });
+            document.getElementById("reset-camera").addEventListener("click", () => {
+                controls.target.copy(initialTarget);
+                camera.position.set(44, 58, 60);
+                controls.update();
+            });
+            function animate() {
+                window.requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+                labelRenderer.render(scene, camera);
+            }
+            animate();
+            mapStatus.textContent = "Arrastra para girar · rueda para acercar · selecciona un punto para ver el área";
+        }
+        startCampusModel().catch((error) => {
+            console.error("No se pudo iniciar el modelo 3D:", error);
+            showFallback("No se pudo cargar la maqueta 3D. Se muestra el plano 2D de referencia.");
+        });
+    </script>
+</body>
+</html>
+```[cite: 1]
+
+*(Nota: En el archivo original el código estaba pegado dos veces seguidas y tenía algunos caracteres extra al principio y al final; arriba ya está limpio y listo para que lo copies de una sola pieza).*
